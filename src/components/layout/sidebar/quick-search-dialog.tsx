@@ -1,0 +1,93 @@
+import { Search, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useI18n } from "@/lib/i18n/i18n-context";
+import { MenuBadge } from "./menu-badge";
+import { iconFor } from "./menu-icons";
+import type { MenuNode } from "./menu-tree";
+
+type QuickSearchDialogProps = {
+  query: string;
+  results: MenuNode[];
+  badges: Record<string, number>;
+  onQueryChange: (value: string) => void;
+  onClose: () => void;
+  onNavigate: () => void;
+};
+
+export function QuickSearchDialog({
+  query,
+  results,
+  badges,
+  onQueryChange,
+  onClose,
+  onNavigate,
+}: QuickSearchDialogProps) {
+  const { t } = useI18n();
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 px-4 pt-[15vh]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("shell.quick.dialogLabel")}
+        className="w-full max-w-lg overflow-hidden rounded-lg border bg-popover shadow-lg"
+      >
+        <div className="flex items-center gap-2 border-b px-3">
+          <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            autoFocus
+            type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={t("shell.quick.placeholder")}
+            className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("shell.quick.close")}
+            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+
+        <div className="max-h-[min(55vh,420px)] overflow-y-auto p-1.5">
+          {results.length > 0 ? (
+            <div className="space-y-0.5">
+              {results.map((node) => {
+                const Icon = iconFor(node.icon);
+                return (
+                  <Link
+                    key={node.id}
+                    to={node.link!}
+                    onClick={onNavigate}
+                    className="flex min-h-(--density-control) items-center gap-2.5 rounded-md px-2.5 text-sm text-foreground transition-colors hover:bg-accent"
+                  >
+                    <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{node.menuTitle}</span>
+                    <MenuBadge count={badges[node.id]} />
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+              {t("shell.quick.noResults")}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t px-3 py-2 text-[11px] text-muted-foreground">
+          <span>{t("shell.quick.hint")}</span>
+          <span className="rounded border px-1.5 py-0.5">ESC</span>
+        </div>
+      </div>
+    </div>
+  );
+}
