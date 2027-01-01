@@ -4,7 +4,7 @@ const SESSION_ID_STORAGE_KEY = "alobisim_sid";
 /**
  * Access tokens are kept strictly in memory (never in localStorage or URLs).
  * Refresh tokens are stored in sessionStorage so an active tab survives page reload
- * while clearing automatically when the browser session ends, and rotated via /api/v1/auth/refresh.
+ * while clearing automatically when the browser session ends, and rotated via /api/v1/admin/auth/refresh.
  */
 let inMemoryAccessToken: string | null = null;
 let inMemoryExpiresAt = 0;

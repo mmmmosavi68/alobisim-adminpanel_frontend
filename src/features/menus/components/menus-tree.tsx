@@ -19,6 +19,7 @@ import { SearchInput } from "@/components/shared/search-input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { usePermissionContext } from "@/features/permissions/permission-provider";
 import { usePermission } from "@/features/permissions/use-permission";
 import { useRemoteData } from "@/hooks/use-remote-data";
 import { ApiError, ApiStatus } from "@/lib/api/errors";
@@ -88,6 +89,7 @@ export function MenusTree() {
   const canUpdate = usePermission("Menus", "Update").allowed;
   const canDelete = usePermission("Menus", "Delete").allowed;
 
+  const { reload: reloadPermissions } = usePermissionContext();
   const { data, loading, failed, error, reload } = useRemoteData("menus", listMenus);
 
   const [search, setSearch] = useState("");
@@ -114,6 +116,7 @@ export function MenusTree() {
     toast.success(t("menus.toast.deleted"));
     setDeleteTarget(null);
     reload();
+    reloadPermissions();
   }
 
   if (isForbidden) {
@@ -305,7 +308,10 @@ export function MenusTree() {
         menu={editingMenu}
         menus={data ?? []}
         defaultParentId={defaultParentId}
-        onSaved={reload}
+        onSaved={() => {
+          reload();
+          reloadPermissions();
+        }}
       />
 
       <ConfirmDialog

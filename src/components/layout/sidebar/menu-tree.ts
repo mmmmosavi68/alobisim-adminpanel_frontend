@@ -15,14 +15,9 @@ export type FallbackMenu = {
 };
 
 export const fallbackMenus: FallbackMenu[] = [
-  { id: "fb-users", link: "/users", menuTitle: "مدیریت کاربران", enTitle: "Users", icon: "users" },
-  { id: "fb-groups", link: "/groups", menuTitle: "گروه‌های دسترسی", enTitle: "Groups", icon: "shield-check" },
-  { id: "fb-roles", link: "/roles", menuTitle: "نقش‌های سامانه", enTitle: "Roles", icon: "key" },
-  { id: "fb-menus", link: "/menus", menuTitle: "فهرست منوها", enTitle: "Menus", icon: "network" },
-  { id: "fb-codes", link: "/codes", menuTitle: "فهرست کدها", enTitle: "Base Codes", icon: "list" },
-  { id: "fb-audit", link: "/audit-logs", menuTitle: "گزارش ممیزی", enTitle: "Audit Logs", icon: "file-search" },
+  // When permission retrieval fails, expose only the user's own session page.
+  // Administrative navigation must never be inferred or granted by a fallback.
   { id: "fb-sessions", link: "/sessions", menuTitle: "نشست‌های فعال", enTitle: "Active Sessions", icon: "history" },
-  { id: "fb-api-test", link: "/api-test", menuTitle: "آزمایش API", enTitle: "API Test", icon: "flask-conical" },
 ];
 
 export function normalizePath(path: string | null | undefined): string {
@@ -105,11 +100,64 @@ export function buildMenuTree(items: MenuPermissionDto[]): MenuNode[] {
 
 export function removeMenuRoot(nodes: MenuNode[]): MenuNode[] {
   return nodes.flatMap((node) => {
-    if (node.menuTitle.trim() === "منوها" && node.parentId === null) {
+    if (node.menuTitle.trim() === "منوها" && node.parentId == null) {
       return node.children;
     }
     return [node];
   });
+}
+
+
+/**
+ * Simplifies backend menu wrappers and removes duplicate navigable routes.
+ *
+ * Some backend menu definitions use a group (for example, "برندها")
+ * containing a single child named "فهرست" that owns the actual route.
+ * In that case the route is promoted to the group so the sidebar does
+ * not display an unnecessary extra level.
+ */
+export function simplifyMenuTree(nodes: MenuNode[]): MenuNode[] {
+  const simplify = (items: MenuNode[]): MenuNode[] =>
+    items.map((node) => {
+      let children = simplify(node.children ?? []);
+      let result: MenuNode = { ...node, children };
+
+      if (
+        children.length === 1 &&
+        children[0].menuTitle.trim() === "فهرست" &&
+        isValidLink(children[0].link)
+      ) {
+        const listNode = children[0];
+        result = {
+          ...result,
+          link: listNode.link,
+          children: listNode.children,
+        };
+      }
+
+      return result;
+    });
+
+  const seenRoutes = new Set<string>();
+  const deduplicate = (items: MenuNode[]): MenuNode[] =>
+    items.reduce<MenuNode[]>((result, node) => {
+      const children = deduplicate(node.children);
+      const isNavigableLeaf = children.length === 0 && isValidLink(node.link);
+
+      if (isNavigableLeaf) {
+        const route = normalizePath(node.link);
+        if (seenRoutes.has(route)) return result;
+        seenRoutes.add(route);
+      }
+
+      // Do not retain empty, non-navigable groups.
+      if (children.length === 0 && !isNavigableLeaf) return result;
+
+      result.push({ ...node, children });
+      return result;
+    }, []);
+
+  return deduplicate(simplify(nodes));
 }
 
 export function filterMenuTree(nodes: MenuNode[], query: string): MenuNode[] {

@@ -25,9 +25,14 @@ export interface RequestOptions {
 
 let refreshInFlight: Promise<boolean> | null = null;
 let unauthorizedListener: (() => void) | null = null;
+let forbiddenListener: (() => void) | null = null;
 
 export function setOnUnauthorized(listener: (() => void) | null): void {
   unauthorizedListener = listener;
+}
+
+export function setOnForbidden(listener: (() => void) | null): void {
+  forbiddenListener = listener;
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -100,7 +105,7 @@ export async function refreshAccessToken(): Promise<boolean> {
 
   refreshInFlight = (async () => {
     try {
-      const response = await fetch(buildUrl("/api/v1/auth/refresh"), {
+      const response = await fetch(buildUrl("/api/v1/admin/auth/refresh"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -196,6 +201,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       unauthorizedListener?.();
     }
 
+    if (response.status === ApiStatus.Forbidden) forbiddenListener?.();
+
     const payload = await parseJsonSafe(response);
     return extractApiResult<T>(response, payload);
   } catch (error) {
@@ -255,6 +262,8 @@ export async function apiRequestWithHeaders<T>(path: string, options: RequestOpt
       clearAuthTokens();
       unauthorizedListener?.();
     }
+
+    if (response.status === ApiStatus.Forbidden) forbiddenListener?.();
 
     const payload = await parseJsonSafe(response);
     const data = extractApiResult<T>(response, payload);

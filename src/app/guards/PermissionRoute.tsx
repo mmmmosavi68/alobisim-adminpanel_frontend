@@ -1,23 +1,26 @@
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePermissionContext } from "@/features/permissions/permission-provider";
-import { usePermission } from "@/features/permissions/use-permission";
+import { ErrorState } from "@/components/shared/data-states";
 import { ForbiddenPage } from "@/features/errors/pages/ForbiddenPage";
+import { usePermissionContext } from "@/features/permissions/permission-provider";
+import { hasAny, type Requirement } from "@/features/permissions/access";
 
-type PermissionRouteProps = {
-  controller: string;
-  action: string;
+type PermissionTarget = Requirement;
+
+type PermissionRouteProps = (
+  | (PermissionTarget & { anyOf?: never })
+  | { controller?: never; action?: never; anyOf: ReadonlyArray<PermissionTarget> }
+) & {
   children: ReactNode;
 };
 
 /**
- * Guards a route by checking the current user's backend menu permissions (/api/v1/permissions/me).
- * If permissions failed to load, allows rendering so the backend MenuAuthorizationMiddleware
- * still enforces access and surfaces any 403 cleanly.
+ * Protects a route using permissions returned by the backend.
+ * Fails closed if permissions cannot be loaded; the backend remains the
+ * final authorization boundary for every protected API operation.
  */
-export function PermissionRoute({ controller, action, children }: PermissionRouteProps) {
-  const { loading, failed } = usePermissionContext();
-  const { allowed } = usePermission(controller, action);
+export function PermissionRoute(props: PermissionRouteProps) {
+  const { items, loading, failed, reload } = usePermissionContext();
 
   if (loading) {
     return (
@@ -28,9 +31,19 @@ export function PermissionRoute({ controller, action, children }: PermissionRout
     );
   }
 
-  if (!failed && !allowed) {
-    return <ForbiddenPage />;
+  if (failed) {
+    return (
+      <ErrorState
+        title="دریافت مجوزهای دسترسی ناموفق بود"
+        description="برای حفظ امنیت، تا دریافت مجوزها این صفحه نمایش داده نمی‌شود."
+        onRetry={reload}
+      />
+    );
   }
 
-  return <>{children}</>;
+  const targets: ReadonlyArray<PermissionTarget> = props.anyOf
+    ? props.anyOf
+    : [{ controller: props.controller, action: props.action }];
+
+  return hasAny(items, targets) ? <>{props.children}</> : <ForbiddenPage />;
 }

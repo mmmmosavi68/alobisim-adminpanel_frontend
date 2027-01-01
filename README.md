@@ -61,3 +61,4 @@ All modules map directly to the authoritative endpoints in `AloBisim.Api/Control
 - **Audit Logs (`/audit-logs`)**: Server-side paginated and filtered audit log explorer with Jalali date filters, JSON snapshot detail modal, and permission-gated CSV export (`AuditLogsController`).
 - **Active Sessions (`/sessions`)**: Connected devices viewer with single-session and sign-out-all revocation (`AuthController`).
 - **API Health Diagnostics (`/api-test`)**: Live connectivity test against `HomeController` (`/api/v1/home/test`).
+\n\n## Integration review\n\nSee [`docs/INTEGRATION-REVIEW.md`](docs/INTEGRATION-REVIEW.md) for the merge rationale, verification limits, and remaining multilingual work.\n

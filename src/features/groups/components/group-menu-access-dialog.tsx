@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePermissionContext } from "@/features/permissions/permission-provider";
 import { useApiError } from "@/hooks/use-api-error";
 import { matchesSearch } from "@/lib/formatting/normalize";
 import { useI18n } from "@/lib/i18n/i18n-context";
@@ -113,6 +114,7 @@ function GroupMenuAccessBody({
 }) {
   const { t, formatNumber } = useI18n();
   const { notifyError } = useApiError();
+  const { reload: reloadPermissions } = usePermissionContext();
 
   const [menus, setMenus] = useState<GroupMenuDto[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -167,6 +169,7 @@ function GroupMenuAccessBody({
     setSaving(true);
     try {
       await updateGroupMenuAccess(group.id, Array.from(selectedIds));
+      reloadPermissions();
       toast.success(t("groups.toast.menuAccessSaved"));
       onClose();
     } catch (error) {
