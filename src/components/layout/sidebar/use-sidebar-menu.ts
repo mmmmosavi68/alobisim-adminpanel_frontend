@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { usePermissionContext } from "@/features/permissions/permission-provider";
 import { matchesSearch } from "@/lib/formatting/normalize";
 import { useI18n } from "@/lib/i18n/i18n-context";
+import type { MenuPermissionDto } from "@/types/permissions";
 import {
   buildMenuTree,
   fallbackMenus,
@@ -22,6 +23,33 @@ import {
   readStorageArray,
   writeStorageArray,
 } from "./sidebar-storage";
+
+
+const MENU_LABELS: Record<"en" | "ar", Record<string, string>> = {
+  en: {
+    "/dashboard": "Dashboard", "/users": "Users", "/groups": "Access Groups", "/roles": "Roles",
+    "/menus": "Menus", "/codes": "Base Codes", "/audit-logs": "Audit Logs", "/sessions": "Active Sessions", "/api-test": "API Diagnostics",
+    "/products": "Products", "/categories": "Categories", "/brands": "Brands", "/orders": "Orders", "/inventory": "Inventory", "/store-settings": "Store Settings",
+    "/specifications": "Product Attributes", "/payments": "Payments", "/shipping": "Shipping Methods", "/coupons": "Coupons", "/promotions": "Discounts & Promotions", "/customers": "Customers", "/reviews": "Reviews", "/banners": "Banners & Sliders", "/articles": "Articles", "/reports": "Sales Reports", "/support": "Support Tickets",
+    "مدیریت فروشگاه": "Store Management", "مدیریت محصولات": "Products", "مدیریت دسته‌بندی‌ها": "Categories", "مدیریت برندها": "Brands", "مدیریت ویژگی‌ها و مشخصات": "Product Attributes", "مدیریت سفارش‌ها": "Orders", "مدیریت انبار": "Inventory", "مدیریت پرداخت‌ها": "Payments", "مدیریت ارسال": "Shipping", "مدیریت کدهای تخفیف": "Coupons", "مدیریت تخفیف‌ها و جشنواره‌ها": "Discounts & Promotions", "مدیریت مشتریان": "Customers", "مدیریت دیدگاه‌ها": "Reviews", "مدیریت بنرها و اسلایدرها": "Banners & Sliders", "مدیریت مقالات": "Articles", "تنظیمات فروشگاه": "Store Settings", "گزارش‌های فروشگاه": "Sales Reports", "پشتیبانی": "Support", "فهرست ویژگی‌ها": "Product Attributes", "فهرست روش‌های ارسال": "Shipping Methods", "فهرست کدهای تخفیف": "Coupons", "فهرست تیکت‌ها": "Support Tickets",
+  },
+  ar: {
+    "/dashboard": "لوحة المعلومات", "/users": "المستخدمون", "/groups": "مجموعات الصلاحيات", "/roles": "الأدوار",
+    "/menus": "القوائم", "/codes": "الرموز الأساسية", "/audit-logs": "سجل التدقيق", "/sessions": "الجلسات النشطة", "/api-test": "تشخيص API",
+    "/products": "المنتجات", "/categories": "الفئات", "/brands": "العلامات التجارية", "/orders": "الطلبات", "/inventory": "المخزون", "/store-settings": "إعدادات المتجر",
+    "/specifications": "خصائص المنتجات", "/payments": "المدفوعات", "/shipping": "طرق الشحن", "/coupons": "القسائم", "/promotions": "الخصومات والعروض", "/customers": "العملاء", "/reviews": "التقييمات", "/banners": "اللافتات والشرائح", "/articles": "المقالات", "/reports": "تقارير المبيعات", "/support": "تذاكر الدعم",
+    "مدیریت فروشگاه": "إدارة المتجر", "مدیریت محصولات": "إدارة المنتجات", "مدیریت دسته‌بندی‌ها": "إدارة الفئات", "مدیریت برندها": "إدارة العلامات التجارية", "مدیریت ویژگی‌ها و مشخصات": "خصائص المنتجات", "مدیریت سفارش‌ها": "إدارة الطلبات", "مدیریت انبار": "إدارة المخزون", "مدیریت پرداخت‌ها": "إدارة المدفوعات", "مدیریت ارسال": "إدارة الشحن", "مدیریت کدهای تخفیف": "إدارة القسائم", "مدیریت تخفیف‌ها و جشنواره‌ها": "إدارة العروض والخصومات", "مدیریت مشتریان": "إدارة العملاء", "مدیریت دیدگاه‌ها": "إدارة التقييمات", "مدیریت بنرها و اسلایدرها": "إدارة اللافتات والشرائح", "مدیریت مقالات": "إدارة المقالات", "تنظیمات فروشگاه": "إعدادات المتجر", "گزارش‌های فروشگاه": "تقارير المتجر", "پشتیبانی": "الدعم الفني", "فهرست ویژگی‌ها": "خصائص المنتجات", "فهرست روش‌های ارسال": "طرق الشحن", "فهرست کدهای تخفیف": "القسائم", "فهرست تیکت‌ها": "تذاكر الدعم",
+  },
+};
+
+function localizeMenuItems(items: MenuPermissionDto[], locale: "fa" | "en" | "ar"): MenuPermissionDto[] {
+  if (locale === "fa") return items;
+  const labels = MENU_LABELS[locale];
+  return items.map((item) => ({
+    ...item,
+    menuTitle: labels[item.link || ""] || labels[item.menuTitle] || item.menuTitle,
+  }));
+}
 
 export function useSidebarMenu(onNavigate?: () => void) {
   const { locale } = useI18n();
@@ -53,7 +81,7 @@ export function useSidebarMenu(onNavigate?: () => void) {
       return fallbackMenus.map<MenuNode>((item) => ({
         id: item.id,
         parentId: null,
-        menuTitle: locale === "fa" ? item.menuTitle : item.enTitle,
+        menuTitle: locale === "fa" ? item.menuTitle : MENU_LABELS[locale][item.link] || item.enTitle,
         pageCode: null,
         version: null,
         controllerName: null,
@@ -64,7 +92,7 @@ export function useSidebarMenu(onNavigate?: () => void) {
         children: [],
       }));
     }
-    return removeMenuRoot(buildMenuTree(items));
+    return removeMenuRoot(buildMenuTree(localizeMenuItems(items, locale)));
   }, [items, failed, locale]);
 
   const navigableMenus = useMemo(() => flattenNavigableMenus(menuTree), [menuTree]);

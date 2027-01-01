@@ -9,8 +9,9 @@ import {
 } from "react";
 import { faMessages } from "./fa";
 import { enMessages } from "./en";
+import { arMessages } from "./ar";
 
-export type Locale = "fa" | "en";
+export type Locale = "fa" | "en" | "ar";
 export type Direction = "rtl" | "ltr";
 
 const LOCALE_STORAGE_KEY = "alobisim-locale";
@@ -18,12 +19,13 @@ const LOCALE_STORAGE_KEY = "alobisim-locale";
 const dictionaries: Record<Locale, Record<string, unknown>> = {
   fa: faMessages as unknown as Record<string, unknown>,
   en: enMessages as unknown as Record<string, unknown>,
+  ar: arMessages as unknown as Record<string, unknown>,
 };
 
 function readInitialLocale(): Locale {
   try {
     const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (saved === "en" || saved === "fa") return saved;
+    if (saved === "en" || saved === "fa" || saved === "ar") return saved;
   } catch {
     // ignore
   }
@@ -59,7 +61,7 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readInitialLocale);
-  const dir: Direction = locale === "fa" ? "rtl" : "ltr";
+  const dir: Direction = locale === "en" ? "ltr" : "rtl";
 
   useEffect(() => {
     const root = document.documentElement;
@@ -95,7 +97,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const formatNumber = useCallback(
     (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", options).format(value),
+      new Intl.NumberFormat(locale === "fa" ? "fa-IR" : locale === "ar" ? "ar-SA" : "en-US", options).format(value),
     [locale],
   );
 

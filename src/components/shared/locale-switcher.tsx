@@ -12,6 +12,7 @@ import { useI18n, type Locale } from "@/lib/i18n/i18n-context";
 const localeLabels: Record<Locale, string> = {
   fa: "فارسی",
   en: "English",
+  ar: "العربية",
 };
 
 export function LocaleSwitcher() {
@@ -34,7 +35,7 @@ export function LocaleSwitcher() {
         <DropdownMenuRadioGroup
           value={locale}
           onValueChange={(val) => {
-            if (val === "fa" || val === "en") setLocale(val);
+            if (val === "fa" || val === "en" || val === "ar") setLocale(val);
           }}
         >
           {(Object.keys(localeLabels) as Locale[]).map((item) => (

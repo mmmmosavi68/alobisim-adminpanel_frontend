@@ -3,7 +3,7 @@ import type { AuthResponseDto } from "@/types/auth";
 import { clearAuthTokens, getAccessToken, getRefreshToken, isAccessTokenExpiringSoon, setAuthTokens } from "@/lib/auth/token-store";
 import { ApiError, ApiStatus } from "./errors";
 
-const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "https://localhost:7081";
+const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:5159";
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 
 const DEFAULT_TIMEOUT_MS = 20_000;

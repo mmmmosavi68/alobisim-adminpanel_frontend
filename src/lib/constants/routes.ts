@@ -12,6 +12,23 @@ export const IMPLEMENTED_ROUTES = new Set<string>([
   "/audit-logs",
   "/sessions",
   "/api-test",
+  "/products",
+  "/categories",
+  "/brands",
+  "/orders",
+  "/inventory",
+  "/store-settings",
+  "/specifications",
+  "/payments",
+  "/shipping",
+  "/coupons",
+  "/promotions",
+  "/customers",
+  "/reviews",
+  "/banners",
+  "/articles",
+  "/reports",
+  "/support",
 ]);
 
 export function normalizeRoutePath(path: string | null | undefined): string {
